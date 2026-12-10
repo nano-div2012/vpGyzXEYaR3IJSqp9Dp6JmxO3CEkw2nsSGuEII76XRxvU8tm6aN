@@ -1,6 +1,11 @@
 {
-  "appName": "Web App",
-  "packageName": "com.example.webapp",
-  "orientation": "auto",
-  "permissions": ["internet", "network_state"]
+  "appName": "IDE KE WEB",
+  "packageName": "com.web2apk.idekeweb6y3n",
+  "orientation": "portrait",
+  "permissions": [
+    "notification",
+    "file_manager",
+    "wifi_state",
+    "wake_lock"
+  ]
 }

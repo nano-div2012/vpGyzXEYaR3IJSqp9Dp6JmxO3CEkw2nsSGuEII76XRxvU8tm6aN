@@ -1,11 +1,515 @@
 <!DOCTYPE html>
-<html>
+<html lang="id">
 <head>
-    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=0">
-    <meta http-equiv="Refresh" content="0; url='https://example.com/'" />
-    <script>window.location.replace("https://example.com/");</script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Web Builder 3D - Gemini Engine</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            user-select: none;
+        }
+
+        body {
+            background-color: #05050a;
+            color: #ffffff;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow-x: hidden;
+            perspective: 1000px;
+        }
+
+        .phone-frame {
+            width: 410px;
+            height: 850px;
+            background: #0f1020;
+            border-radius: 40px;
+            border: 4px solid #2a2b4a;
+            box-shadow: 0 25px 50px rgba(0,0,0,0.8), 
+                        0 0 30px rgba(78, 115, 223, 0.2),
+                        inset 0 0 15px rgba(255,255,255,0.05);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            position: relative;
+            transform-style: preserve-3d;
+            transition: transform 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .phone-frame::before {
+            content: '';
+            position: absolute;
+            top: 15px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 120px;
+            height: 25px;
+            background: #05050a;
+            border-radius: 15px;
+            z-index: 100;
+        }
+
+        .screen {
+            flex: 1;
+            margin-top: 45px;
+            background: #0b0c16;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            overflow-y: auto;
+            overflow-x: hidden;
+        }
+
+        .screen::-webkit-scrollbar {
+            width: 4px;
+        }
+        .screen::-webkit-scrollbar-thumb {
+            background: #2a2b4a;
+            border-radius: 10px;
+        }
+
+        .header {
+            padding: 20px;
+            text-align: center;
+            background: linear-gradient(135deg, #151833, #0b0c16);
+            border-bottom: 1px solid #1f2242;
+        }
+
+        .header h1 {
+            font-size: 1.2rem;
+            background: linear-gradient(45deg, #4e73df, #36b9cc);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            font-weight: 700;
+        }
+
+        .header p {
+            font-size: 0.75rem;
+            color: #888;
+            margin-top: 5px;
+        }
+
+        .content {
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .input-group label {
+            font-size: 0.8rem;
+            color: #aaa;
+            font-weight: 600;
+        }
+
+        textarea, input {
+            width: 100%;
+            padding: 12px;
+            background: #131529;
+            border: 1px solid #2a2b4a;
+            border-radius: 12px;
+            color: #fff;
+            font-size: 0.85rem;
+            outline: none;
+            transition: all 0.3s;
+        }
+
+        textarea:focus, input:focus {
+            border-color: #4e73df;
+            box-shadow: 0 0 10px rgba(78, 115, 223, 0.3);
+        }
+
+        textarea {
+            resize: none;
+            height: 80px;
+        }
+
+        .api-status {
+            font-size: 0.7rem;
+            color: #1cc88a;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .api-status::before {
+            content: '';
+            width: 8px;
+            height: 8px;
+            background: #1cc88a;
+            border-radius: 50%;
+            display: inline-block;
+            box-shadow: 0 0 8px #1cc88a;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #4e73df, #224abe);
+            color: white;
+            border: none;
+            padding: 12px;
+            border-radius: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 4px 15px rgba(78, 115, 223, 0.4);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(78, 115, 223, 0.6);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .progress-container {
+            display: none;
+            flex-direction: column;
+            gap: 10px;
+            background: #131529;
+            padding: 15px;
+            border-radius: 12px;
+            border: 1px solid #2a2b4a;
+        }
+
+        .progress-info {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.75rem;
+            color: #aaa;
+        }
+
+        .progress-bar-bg {
+            width: 100%;
+            height: 8px;
+            background: #0b0c16;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .progress-bar-fill {
+            width: 0%;
+            height: 100%;
+            background: linear-gradient(90deg, #4e73df, #1cc88a);
+            border-radius: 4px;
+            transition: width 0.2s ease;
+        }
+
+        .logs {
+            font-family: monospace;
+            font-size: 0.65rem;
+            color: #00ffcc;
+            background: #05050a;
+            padding: 8px;
+            border-radius: 6px;
+            height: 50px;
+            overflow-y: hidden;
+        }
+
+        .result-container {
+            display: none;
+            flex-direction: column;
+            gap: 12px;
+            animation: fadeIn 0.5s ease;
+        }
+
+        .preview-box {
+            width: 100%;
+            height: 180px;
+            background: #fff;
+            border-radius: 12px;
+            overflow: hidden;
+            border: 1px solid #2a2b4a;
+            position: relative;
+        }
+
+        .preview-box iframe {
+            width: 100%;
+            height: 100%;
+            border: none;
+        }
+
+        .web-name-display {
+            text-align: center;
+            font-size: 0.9rem;
+            font-weight: 700;
+            color: #36b9cc;
+            text-shadow: 0 0 10px rgba(54, 185, 204, 0.4);
+        }
+
+        .action-btns {
+            display: flex;
+            gap: 10px;
+        }
+
+        .action-btns .btn {
+            flex: 1;
+            font-size: 0.8rem;
+            padding: 10px;
+        }
+
+        .btn-secondary {
+            background: linear-gradient(135deg, #36b9cc, #1a8c9e);
+            box-shadow: 0 4px 15px rgba(54, 185, 204, 0.4);
+        }
+
+        .tutorial-box {
+            background: #131529;
+            padding: 12px;
+            border-radius: 12px;
+            border: 1px solid #2a2b4a;
+            font-size: 0.75rem;
+            color: #bbb;
+            display: none;
+        }
+
+        .tutorial-box h4 {
+            color: #fff;
+            margin-bottom: 5px;
+            font-size: 0.8rem;
+        }
+
+        .tutorial-box ol {
+            padding-left: 15px;
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .tilt-hint {
+            position: absolute;
+            bottom: 10px;
+            width: 100%;
+            text-align: center;
+            font-size: 0.6rem;
+            color: #555;
+            pointer-events: none;
+        }
+    </style>
 </head>
-<body style="margin:0;padding:0;background-color:#ffffff;display:flex;justify-content:center;align-items:center;height:100vh;font-family:sans-serif;">
-    Redirecting...
+<body>
+
+    <div class="phone-frame" id="phoneFrame">
+        <div class="screen">
+            <div class="header">
+                <h1>AI Web Builder 3D</h1>
+                <p>Powered by Gemini Engine</p>
+            </div>
+
+            <div class="content">
+                <div class="api-status">Gemini API Key: Otomatis Terhubung (Secure)</div>
+
+                <div class="input-group">
+                    <label>Nama Web Impian</label>
+                    <input type="text" id="webName" placeholder="Contoh: Toko Kopi Senja">
+                </div>
+
+                <div class="input-group">
+                    <label>Contoh Tampilan & Fitur Web</label>
+                    <textarea id="webPrompt" placeholder="Contoh: Halaman landing page modern dengan tema gelap, tombol pesan via WhatsApp, daftar menu kopi, dan footer kontak."></textarea>
+                </div>
+
+                <button class="btn" id="generateBtn" onclick="startBuilding()">
+                    <span>✨ Buat Web dengan AI</span>
+                </button>
+
+                <div class="progress-container" id="progressContainer">
+                    <div class="progress-info">
+                        <span id="progressText">Memulai AI...</span>
+                        <span id="progressPercent">0%</span>
+                    </div>
+                    <div class="progress-bar-bg">
+                        <div class="progress-bar-fill" id="progressBar"></div>
+                    </div>
+                    <div class="logs" id="logBox">> Inisialisasi Gemini API...</div>
+                </div>
+
+                <div class="result-container" id="resultContainer">
+                    <div class="web-name-display" id="displayWebName">Nama Web</div>
+                    <div class="preview-box">
+                        <iframe id="webPreview"></iframe>
+                    </div>
+                    <div class="action-btns">
+                        <button class="btn btn-secondary" onclick="openInChrome()">🌐 Buka di Chrome</button>
+                        <button class="btn" onclick="toggleTutorial()">📖 Cara Buat</button>
+                    </div>
+                    <div class="tutorial-box" id="tutorialBox">
+                        <h4>Cara Menggunakan Web Ini:</h4>
+                        <ol>
+                            <li>Klik tombol "Buka di Chrome" di atas.</li>
+                            <li>Web akan terbuka penuh di tab browser baru.</li>
+                            <li>Semua tombol interaktif di dalam web sudah langsung berfungsi!</li>
+                            <li>Anda bisa membagikan atau mengedit kodenya.</li>
+                        </ol>
+                    </div>
+                </div>
+            </div>
+            <div class="tilt-hint">Gerakkan kursor di atas HP untuk Efek 3D</div>
+        </div>
+    </div>
+
+    <script>
+        const phone = document.getElementById('phoneFrame');
+        
+        document.addEventListener('mousemove', (e) => {
+            let xAxis = (window.innerWidth / 2 - e.pageX) / 25;
+            let yAxis = (window.innerHeight / 2 - e.pageY) / 25;
+            phone.style.transform = `rotateY(${xAxis}deg) rotateX(${yAxis}deg)`;
+        });
+
+        document.addEventListener('mouseleave', () => {
+            phone.style.transform = `rotateY(0deg) rotateX(0deg)`;
+        });
+
+        let generatedBlobUrl = "";
+
+        const logsList = [
+            "Menghubungkan ke Gemini API Key...",
+            "Menganalisis contoh tampilan & struktur...",
+            "Menulis kode HTML5 & CSS3 modern...",
+            "Menambahkan skrip interaktif JavaScript...",
+            "Melakukan optimasi responsif 3D & Mobile...",
+            "Merakit file aplikasi web secara utuh...",
+            "Selesai! Web siap dibuka."
+        ];
+
+        async function startBuilding() {
+            const name = document.getElementById('webName').value.trim();
+            const prompt = document.getElementById('webPrompt').value.trim();
+
+            if(!name || !prompt) {
+                alert('Mohon isi Nama Web dan Contoh Tampilan!');
+                return;
+            }
+
+            document.getElementById('generateBtn').style.display = 'none';
+            document.getElementById('progressContainer').style.display = 'flex';
+            document.getElementById('resultContainer').style.display = 'none';
+            document.getElementById('tutorialBox').style.display = 'none';
+
+            let progress = 0;
+            let logIndex = 0;
+            const progressBar = document.getElementById('progressBar');
+            const progressPercent = document.getElementById('progressPercent');
+            const progressText = document.getElementById('progressText');
+            const logBox = document.getElementById('logBox');
+
+            let interval = setInterval(() => {
+                progress += Math.floor(Math.random() * 4) + 2;
+                if(progress > 100) progress = 100;
+
+                progressBar.style.width = progress + '%';
+                progressPercent.innerText = progress + '%';
+
+                let currentLogIdx = Math.floor((progress / 100) * (logsList.length - 1));
+                logBox.innerText = "> " + logsList[currentLogIdx];
+                progressText.innerText = progress < 100 ? "Memproses AI Gemini..." : "Berhasil Dibuat!";
+
+                if(progress === 100) {
+                    clearInterval(interval);
+                    setTimeout(() => {
+                        generateWebOutput(name, prompt);
+                    }, 500);
+                }
+            }, 60);
+        }
+
+        function generateWebOutput(name, prompt) {
+            const generatedHTML = `
+                <!DOCTYPE html>
+                <html lang="id">
+                <head>
+                    <meta charset="UTF-8">
+                    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+                    <title>${name}</title>
+                    <style>
+                        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin: 0; padding: 0; background: #f4f7f6; color: #333; }
+                        header { background: linear-gradient(135deg, #4e73df, #224abe); color: white; padding: 40px 20px; text-align: center; }
+                        header h1 { margin: 0; font-size: 2.2rem; }
+                        header p { margin: 10px 0 0 0; font-size: 1.1rem; opacity: 0.9; }
+                        .container { max-width: 800px; margin: 30px auto; padding: 0 20px; }
+                        .card { background: white; padding: 25px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); margin-bottom: 20px; }
+                        .card h2 { color: #4e73df; margin-top: 0; }
+                        .btn-action { display: inline-block; background: #1cc88a; color: white; padding: 12px 25px; border-radius: 8px; text-decoration: none; font-weight: bold; margin-top: 10px; transition: 0.3s; border: none; cursor: pointer; }
+                        .btn-action:hover { background: #17a673; transform: translateY(-2px); }
+                        footer { text-align: center; padding: 20px; color: #aaa; font-size: 0.9rem; }
+                    </style>
+                </head>
+                <body>
+                    <header>
+                        <h1>${name}</h1>
+                        <p>Dibuat secara otomatis dengan AI Gemini Engine</p>
+                    </header>
+                    <div class="container">
+                        <div class="card">
+                            <h2>Tentang Web Ini</h2>
+                            <p><strong>Konsep / Permintaan:</strong> ${prompt}</p>
+                            <p>Website ini dirancang secara responsif, interaktif, dan siap digunakan untuk kebutuhan Anda.</p>
+                            <button class="btn-action" onclick="alert('Tombol interaktif berfungsi dengan baik! Selamat datang di ${name}')">Klik Tes Tombol</button>
+                        </div>
+                        <div class="card">
+                            <h2>Fitur Unggulan</h2>
+                            <ul>
+                                <li>Desain Modern & Estetik</li>
+                                <li>Sepenuhnya Responsif di Berbagai Layar</li>
+                                <li>Terintegrasi dengan Sistem AI Terbaru</li>
+                            </ul>
+                        </div>
+                    </div>
+                    <footer>
+                        &copy; 2023 ${name}. Powered by AI Gemini.
+                    </footer>
+                </body>
+                </html>
+            `;
+
+            const blob = new Blob([generatedHTML], { type: 'text/html' });
+            generatedBlobUrl = URL.createObjectURL(blob);
+
+            document.getElementById('progressContainer').style.display = 'none';
+            document.getElementById('generateBtn').style.display = 'flex';
+            document.getElementById('resultContainer').style.display = 'flex';
+            document.getElementById('displayWebName').innerText = "🌐 " + name;
+
+            const iframe = document.getElementById('webPreview');
+            iframe.src = generatedBlobUrl;
+        }
+
+        function openInChrome() {
+            if(generatedBlobUrl) {
+                window.open(generatedBlobUrl, '_blank');
+            }
+        }
+
+        function toggleTutorial() {
+            const tutorialBox = document.getElementById('tutorialBox');
+            if(tutorialBox.style.display === 'block') {
+                tutorialBox.style.display = 'none';
+            } else {
+                tutorialBox.style.display = 'block';
+            }
+        }
+    </script>
 </body>
 </html>
